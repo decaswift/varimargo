@@ -137,6 +137,125 @@
     return modifier === "not" ? !result : result;
   }
 
+  // ---------- selector lists inside parentheses ----------
+  // Paged.js cuts selector lists at every comma, also inside :is(), :where()
+  // and :not(), and hands the pieces to querySelectorAll, which throws ("is
+  // not a valid selector"; Tailwind's prose styles, found on 2026-12-12). It
+  // gets the same selectors without such commas instead: `X :is(A, B)` becomes
+  // `X :is(A), X :is(B)`, `:not(A, B)` becomes `:not(A):not(B)`, and a comma in
+  // a quoted attribute value becomes the escape `\2c `.
+
+  /** More selectors than this from one rule: keep it as it is. */
+  const MAX_EXPANDED = 64;
+
+  /** Index of the quote that ends the string starting at `start`. */
+  function endOfString(text, start) {
+    for (let i = start + 1; i < text.length; i++) {
+      if (text[i] === "\\") i++;
+      else if (text[i] === text[start]) return i;
+    }
+    return text.length;
+  }
+
+  /**
+   * Walk a selector and call `visit` for each character outside of strings
+   * and escapes, with the depth of parentheses and brackets around it.
+   * @param {string} text
+   * @param {(c: string, i: number, depth: number) => boolean|void} visit returns true to stop
+   */
+  function scan(text, visit) {
+    let depth = 0;
+    let i = 0;
+    while (i < text.length) {
+      const c = text[i];
+      if (c === "\\") {
+        i += 2;
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        i = endOfString(text, i) + 1;
+        continue;
+      }
+      if (c === "(" || c === "[") depth++;
+      if (visit(c, i, depth)) return;
+      if (c === ")" || c === "]") depth--;
+      i++;
+    }
+  }
+
+  /** Commas inside strings as escapes, which mean the same but are no comma to cut at. */
+  function escapeCommas(text) {
+    let out = "";
+    let i = 0;
+    while (i < text.length) {
+      const end = text[i] === '"' || text[i] === "'" ? endOfString(text, i) : i;
+      out += end === i ? text[i] : text.slice(i, end + 1).replaceAll(",", "\\2c ");
+      i = end + 1;
+    }
+    return out;
+  }
+
+  /** Split at commas outside of parentheses, brackets and strings. */
+  function splitList(text) {
+    const cuts = [];
+    scan(text, (c, i, depth) => { if (c === "," && depth === 0) cuts.push(i); });
+    return [-1, ...cuts].map((cut, k) => text.slice(cut + 1, cuts[k] ?? text.length).trim());
+  }
+
+  /** Index of the parenthesis that closes the one at `open`, or -1. */
+  function closing(text, open) {
+    let end = -1;
+    scan(text.slice(open), (c, i, depth) => {
+      if (c === ")" && depth === 1) { end = open + i; return true; }
+      return false;
+    });
+    return end;
+  }
+
+  const MATCHES_ANY = /^(is|where|matches|-webkit-any|-moz-any)$/i;
+
+  /**
+   * One complex selector as a list of selectors without commas in
+   * :is(), :where() and :not(). Other functions keep their arguments.
+   * @param {string} selector
+   * @returns {string[]}
+   */
+  function expand(selector) {
+    let results = [""];
+    const pseudo = /:([-a-z]+)\(/gi;
+    let at = 0;
+    for (let match = pseudo.exec(selector); match; match = pseudo.exec(selector)) {
+      if (selector[match.index - 1] === ":") continue; // ::part(), ::slotted()
+      const open = match.index + match[0].length - 1;
+      const end = closing(selector, open);
+      if (end < 0) return [selector];
+      const name = match[1];
+      const isAny = MATCHES_ANY.test(name);
+      if (!isAny && name.toLowerCase() !== "not") continue;
+      const before = selector.slice(at, match.index);
+      const alternatives = splitList(selector.slice(open + 1, end)).flatMap(expand);
+      const options = isAny ? alternatives.map((alt) => `:${name}(${alt})`) : [alternatives.map((alt) => `:not(${alt})`).join("")];
+      results = results.flatMap((start) => options.map((option) => start + before + option));
+      if (results.length > MAX_EXPANDED) return [selector];
+      at = end + 1;
+      pseudo.lastIndex = at;
+    }
+    return results.map((start) => start + selector.slice(at));
+  }
+
+  /** The selector of a rule without commas inside parentheses. */
+  function flatSelector(selectorText) {
+    const all = splitList(selectorText).flatMap(expand);
+    return escapeCommas(all.length > MAX_EXPANDED ? selectorText : all.join(", "));
+  }
+
+  /** A rule's text, with its selector flattened where Paged.js needs it. */
+  function ruleText(rule) {
+    const plain = !(rule instanceof CSSStyleRule) || rule.cssRules?.length || !rule.selectorText.includes(",")
+      || !["(", '"', "'"].some((c) => rule.selectorText.includes(c));
+    return plain ? rule.cssText : `${flatSelector(rule.selectorText)} { ${rule.style.cssText} }`;
+  }
+
   /**
    * CSS text of the rules that apply, with @media resolved. Left out: imports,
    * which were collected separately, and @page rules of the site, which would
@@ -154,7 +273,7 @@
         const prelude = rule.cssText.slice(0, rule.cssText.indexOf("{"));
         out += `${prelude}{\n${resolveMedia(rule.cssRules, win)}}\n`;
       } else {
-        out += `${rule.cssText}\n`;
+        out += `${ruleText(rule)}\n`;
       }
     }
     return out;
