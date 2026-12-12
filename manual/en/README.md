@@ -70,6 +70,10 @@ Click the round button with the struck-through sheet beside a page. Only this pa
 > [!NOTE]
 > Like margins, this belongs to the page number. If the text moves after a change, check the titles on the folded pages.
 
+## Use the web page
+
+Varimargo prints the page as it was on screen at the start. If images are missing, a video stands at the wrong moment or a gallery at the wrong picture: click **Back to the page** at the top, scroll to the very end, play or turn. **Back to print** takes the page as it is then; your margins stay.
+
 ## Paper and printing
 
 At the bottom of the proof sheet you choose the size (A3, A4, A5, Letter, Legal) and landscape.
@@ -102,8 +106,6 @@ Varimargo leaves out buttons that stay in sight on the web page, such as those f
 **Colours or fonts are missing.** Some web pages get their styling from another server. Varimargo then shows a notice in the proof sheet. Click **Allow access** and confirm Chrome's question.
 
 ![Varimargo asks for access to a server](../images/en/access.jpg)
-
-**Images are missing, or a video shows the wrong moment.** Varimargo takes the page as it was on screen at the start. Close it, scroll to the very end, go to the frame or picture you want and start it again.
 
 **The result differs from Chrome's own print.** Varimargo lays out the pages itself. On some web pages the styling therefore differs.
 

@@ -239,5 +239,20 @@
   },
   "statusPrinted": {
     "message": "$1 of $2 pages"
+  },
+  "toPage": {
+    "message": "Back to the page"
+  },
+  "toPageTitle": {
+    "message": "Use the web page itself, e.g. play a video to a frame or turn a gallery; your settings stay"
+  },
+  "webHint": {
+    "message": "Set up the page the way it should print."
+  },
+  "toPrint": {
+    "message": "Back to print"
+  },
+  "toPrintTitle": {
+    "message": "Varimargo takes the page as it is now"
   }
 }

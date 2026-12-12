@@ -15,6 +15,7 @@ const EDITOR_FILES = [
   "src/editor/snapshot.js",
   "src/editor/styles.js",
   "src/editor/pagination.js",
+  "src/editor/livepage.js",
   "src/editor/skip.js",
   "src/editor/overlay.js",
   "src/editor/toolbar.js",

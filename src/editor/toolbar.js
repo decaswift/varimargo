@@ -174,6 +174,21 @@
       $("card-toggle").setAttribute("aria-expanded", String(!collapsed));
     });
     $("print").addEventListener("click", async () => { await done(); window.print(); });
+    $("to-page").addEventListener("click", async () => {
+      await done();
+      varimargo.livepage.show();
+      shadow.querySelector(".ui").classList.add("on-page");
+      $("to-print").focus();
+    });
+    $("to-print").addEventListener("click", async () => {
+      // Taken while the page is in sight, as at the start (main.js).
+      varimargo.pagination.setContent(varimargo.snapshot.take());
+      await varimargo.styles.collect();
+      varimargo.livepage.hide();
+      shadow.querySelector(".ui").classList.remove("on-page");
+      await offerAccess();
+      refresh();
+    });
     $("close").addEventListener("click", () => location.reload());
     window.addEventListener("resize", varimargo.overlay.placeFolios);
     // The pages keep clear of bar and proof sheet, whatever their size.
@@ -203,13 +218,12 @@
     refresh();
   }
 
-  /** Replace the page by Varimargo's interface. */
+  /** Varimargo's interface over the page. */
   function build() {
     const style = document.createElement("style");
     style.setAttribute(UI_ATTR, "style");
     style.textContent = varimargo.look.EDITOR_CSS;
     document.head.appendChild(style);
-    document.body.replaceChildren();
 
     const host = document.createElement("div");
     host.setAttribute(UI_ATTR, "toolbar");
