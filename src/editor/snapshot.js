@@ -5,7 +5,9 @@
  * Page builders (Elementor, JetEngine) wrap whole texts in flexboxes and give
  * sections large paddings. Paged.js cannot break inside a flex or grid item
  * and repeats bottom padding on every page, so such pages come out half empty.
- * The copy is adjusted for that; the live page is only measured.
+ * Many sites also wrap their content in `overflow: hidden`, which Paged.js
+ * cannot break at all. The copy is adjusted for that; the live page is only
+ * measured.
  */
 (() => {
   /** Items up to this height fit on a page anyway and keep their layout. */
@@ -39,6 +41,21 @@
   }
 
   /**
+   * A flexbox or grid shows its items by their `order`, a block in source
+   * order: put the copies in the order they were shown (a site may move its
+   * logo to the top this way).
+   * @returns {Element[]} the items in that order
+   */
+  function keepOrder(items, copyOf) {
+    const shown = items.map((item, i) => ({ item, i, order: Number(getComputedStyle(item).order) || 0 }))
+      .sort((a, b) => a.order - b.order || a.i - b.i);
+    if (shown.some(({ i }, k) => i !== k)) {
+      for (const { item } of shown) copyOf.get(item).parentElement.appendChild(copyOf.get(item));
+    }
+    return shown.map(({ item }) => item);
+  }
+
+  /**
    * Turn flexboxes and grids that add no layout of their own into blocks, so
    * that text inside can break across pages: those with a single item, and
    * column flexboxes. Inline styles, so the page's CSS cannot undo it.
@@ -57,7 +74,8 @@
       if (!tall || (items.length !== 1 && !column)) continue;
       converted.add(el);
       copy.style.setProperty("display", "block", "important");
-      if (column) keepColumnLayout(style, items, copyOf);
+      const shown = keepOrder(items, copyOf);
+      if (column) keepColumnLayout(style, shown, copyOf);
     }
     return converted;
   }
@@ -75,6 +93,29 @@
       const spacer = document.createElement("div");
       spacer.style.cssText = `display:block;height:${padding}px;margin:0;padding:0;border:0`;
       copy.appendChild(spacer);
+    }
+  }
+
+  /** Overflow values that make an element a scroll container. */
+  const SCROLLING = new Set(["hidden", "auto", "scroll"]);
+
+  /**
+   * Paged.js measures whether content fits by the scroll height of its
+   * container. In a scroll container (`overflow: hidden`, `auto`, `scroll`)
+   * that is all of its content, so no break is ever found, and Paged.js drops
+   * everything after it ("Unable to layout item"; found on 2026-12-12 on a job
+   * advertisement). `clip` clips the same without being a scroll container;
+   * `flow-root` keeps the block formatting context, so floats stay inside.
+   * Small ones fit on a page anyway, and scrolled ones keep where they are.
+   */
+  function unscroll(copyOf) {
+    for (const [el, copy] of copyOf) {
+      if (el.scrollTop || el.scrollLeft || el.getBoundingClientRect().height <= TALL_ITEM_PX) continue;
+      const style = getComputedStyle(el);
+      const axes = ["overflow-x", "overflow-y"].filter((axis) => SCROLLING.has(style.getPropertyValue(axis)));
+      if (!axes.length) continue;
+      for (const axis of axes) copy.style.setProperty(axis, "clip", "important");
+      if (style.display === "block") copy.style.setProperty("display", "flow-root", "important");
     }
   }
 
@@ -113,6 +154,7 @@
     // Both trees are equal here, so elements pair up by position.
     const copyOf = new Map([...document.body.querySelectorAll("*")].map((el, i) => [el, copies[i]]));
     movePaddingsToEnd(copyOf, unwrapFlexboxes(copyOf));
+    unscroll(copyOf);
     for (const [el, copy] of copyOf) {
       if (el instanceof HTMLCanvasElement) freezeCanvas(el, copy);
       else if (el.matches("input, textarea, select")) copyFormState(el, copy);
