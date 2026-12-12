@@ -103,7 +103,7 @@ Varimargo leaves out buttons that stay in sight on the web page, such as those f
 
 ![Varimargo asks for access to a server](../images/en/access.jpg)
 
-**Images are missing.** Close Varimargo, scroll the web page to the very end and start Varimargo again.
+**Images are missing, or a video shows the wrong moment.** Varimargo takes the page as it was on screen at the start. Close it, scroll to the very end, go to the frame or picture you want and start it again.
 
 **The result differs from Chrome's own print.** Varimargo lays out the pages itself. On some web pages the styling therefore differs.
 

@@ -103,7 +103,7 @@ Feste Knöpfe der Webseite, etwa für Cookies, druckt Varimargo nicht mit. Mit *
 
 ![Varimargo fragt nach dem Zugriff auf einen Server](../images/de/access.jpg)
 
-**Bilder fehlen.** Schließe Varimargo, scrolle die Webseite bis ganz nach unten und starte Varimargo neu.
+**Bilder fehlen, oder ein Video zeigt die falsche Stelle.** Varimargo nimmt die Seite, wie sie beim Start zu sehen war. Schließe es, scrolle ganz nach unten, spule oder blättere an die gewünschte Stelle und starte es neu.
 
 **Das Ergebnis sieht anders aus als Chromes eigener Druck.** Varimargo setzt die Seiten selbst. Bei manchen Webseiten weicht die Gestaltung deshalb ab.
 

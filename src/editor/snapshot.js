@@ -6,7 +6,8 @@
  * sections large paddings. Paged.js cannot break inside a flex or grid item
  * and repeats bottom padding on every page, so such pages come out half empty.
  * Many sites also wrap their content in `overflow: hidden`, which Paged.js
- * cannot break at all. The copy is adjusted for that; the live page is only
+ * cannot break at all. Videos and animations would start over in the copy;
+ * it keeps them as they are at the moment of the snapshot. The copy is adjusted for that; the live page is only
  * measured.
  */
 (() => {
@@ -131,6 +132,64 @@
     copy.replaceWith(img);
   }
 
+  /** JPEG quality of a frozen video frame: sharp enough for print, small. */
+  const FRAME_QUALITY = 0.9;
+
+  /**
+   * A video as an image of the frame it shows, so that the print shows what
+   * the user saw and the preview does not play. A video from another server
+   * cannot be read (the canvas is tainted): it keeps its poster, and stops.
+   */
+  function freezeVideo(video, copy) {
+    copy.removeAttribute("autoplay");
+    copy.removeAttribute("loop");
+    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) return;
+    const canvas = Object.assign(document.createElement("canvas"), { width: video.videoWidth, height: video.videoHeight });
+    let src;
+    try {
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      src = canvas.toDataURL("image/jpeg", FRAME_QUALITY);
+    } catch {
+      return;
+    }
+    const img = document.createElement("img");
+    img.src = src;
+    for (const name of ["id", "class", "style", "title"]) if (copy.hasAttribute(name)) img.setAttribute(name, copy.getAttribute(name));
+    img.style.width = `${video.offsetWidth}px`;
+    img.style.height = `${video.offsetHeight}px`;
+    img.style.objectFit = getComputedStyle(video).objectFit; // a video letterboxes by default, an image stretches
+    copy.replaceWith(img);
+  }
+
+  /** Not CSS properties, in keyframes. */
+  const KEYFRAME_FIELDS = new Set(["offset", "computedOffset", "easing", "composite"]);
+  const cssName = (property) => (property === "cssFloat" ? "float" : property.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+
+  /**
+   * Running animations and transitions as they stand: their values become
+   * fixed in the copy, where they would start over or, if a script started
+   * them, not run at all (a text faded in by a script would stay invisible).
+   */
+  function freezeAnimations(copyOf) {
+    const frozen = new Map();
+    for (const animation of document.getAnimations()) {
+      const { effect } = animation;
+      if (!(effect instanceof KeyframeEffect) || !(effect.target instanceof Element) || !copyOf.has(effect.target)) continue;
+      const properties = frozen.get(effect.target) ?? new Set();
+      for (const keyframe of effect.getKeyframes()) {
+        for (const property of Object.keys(keyframe)) if (!KEYFRAME_FIELDS.has(property)) properties.add(cssName(property));
+      }
+      frozen.set(effect.target, properties);
+    }
+    for (const [el, properties] of frozen) {
+      const style = getComputedStyle(el);
+      const copy = copyOf.get(el);
+      for (const property of properties) copy.style.setProperty(property, style.getPropertyValue(property), "important");
+      copy.style.setProperty("animation", "none", "important");
+      copy.style.setProperty("transition", "none", "important");
+    }
+  }
+
   /** Carry over what the user entered; cloneNode copies only the markup. */
   function copyFormState(field, copy) {
     if (field instanceof HTMLTextAreaElement) {
@@ -155,8 +214,10 @@
     const copyOf = new Map([...document.body.querySelectorAll("*")].map((el, i) => [el, copies[i]]));
     movePaddingsToEnd(copyOf, unwrapFlexboxes(copyOf));
     unscroll(copyOf);
+    freezeAnimations(copyOf);
     for (const [el, copy] of copyOf) {
       if (el instanceof HTMLCanvasElement) freezeCanvas(el, copy);
+      else if (el instanceof HTMLVideoElement) freezeVideo(el, copy);
       else if (el.matches("input, textarea, select")) copyFormState(el, copy);
     }
     // Styles go to Paged.js separately (styles.js); scripts must not run again.

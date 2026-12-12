@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Festgehalten</title>
+<!-- Videos and animations at the moment of the snapshot; see test_frozen in tests/test_editor.py -->
+<style>
+  video { width: 160px; height: 96px; display: block; }
+  #slow { width: 60px; height: 30px; background: rgb(255, 0, 0); transition: background-color 1000s linear; }
+  #slow.done { background: rgb(0, 0, 255); }
+  #faded { opacity: 0; }
+</style></head>
+<body>
+<h1>Festgehalten</h1>
+<video id="paused" src="clip.webm" muted playsinline preload="auto"></video>
+<video id="playing" src="clip.webm" muted playsinline autoplay loop></video>
+<div id="slow"></div>
+<p id="faded">Von einem Skript eingeblendet.</p>
+<script>
+  // A transition just begun (still red) and a fade-in started by a script.
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("slow").classList.add("done")));
+  document.getElementById("faded").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 10, fill: "forwards" });
+</script>
+</body></html>

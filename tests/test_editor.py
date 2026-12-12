@@ -226,6 +226,34 @@ def test_clipped(ctx):
     page.close()
 
 
+def test_frozen(ctx):
+    """Videos and animations print as they were when Varimargo started."""
+    url = URL.replace("fixture", "frozen")
+    page = ctx.new_page()
+    page.goto(url)
+    at = page.evaluate("""() => new Promise((done) => { const v = document.getElementById('paused');
+        v.addEventListener('timeupdate', function stop() { if (v.currentTime > 1.3) { v.pause(); v.removeEventListener('timeupdate', stop); done(v.currentTime); } });
+        v.play(); })""")
+    page.wait_for_timeout(300)
+    start_editor(ctx, page, url)
+
+    def colour(selector):
+        return page.evaluate("""(sel) => { const img = document.querySelector('.pm-root ' + sel); if (!img || img.tagName !== 'IMG') return null;
+            const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+            const g = c.getContext('2d'); g.drawImage(img, 0, 0); return [...g.getImageData(10, 10, 1, 1).data.slice(0, 3)]; }""", selector)
+
+    green = colour("#paused")
+    check(green is not None and green[1] > 120 and green[0] < 80, f"frozen: a video shows the frame it was at (green after {at:.1f} s): {green}")
+    playing = page.evaluate("document.querySelector('.pm-root #playing')?.tagName")
+    check(playing == "IMG", f"frozen: a playing video becomes a still image: {playing}")
+    slow = page.evaluate("getComputedStyle(document.querySelector('.pm-root #slow')).backgroundColor")
+    red = [int(v) for v in re.findall(r"\d+", slow)[:3]]
+    check(red[0] > 200 and red[2] < 50, f"frozen: a transition stays where it was, not at its end: {slow}")
+    faded = page.evaluate("getComputedStyle(document.querySelector('.pm-root #faded')).opacity")
+    check(faded == "1", f"frozen: text faded in by a script stays visible: opacity {faded}")
+    page.close()
+
+
 def test_access(ctx, page):
     """The permission frame asks for the blocked server only, whatever the page does,
     and after the grant the stylesheet applies. Chrome's own prompt cannot be
@@ -679,6 +707,7 @@ def main():
         test_builder(ctx)
         test_edge(ctx)
         test_clipped(ctx)
+        test_frozen(ctx)
 
         # State survives a reload.
         page.reload()
