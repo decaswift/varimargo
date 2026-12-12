@@ -254,6 +254,40 @@ def test_frozen(ctx):
     page.close()
 
 
+def test_back_to_page(ctx):
+    """Back to the web page and to print again: the page is as the user left it, the settings stay."""
+    url = URL.replace("fixture", "frozen")
+    page = ctx.new_page()
+    page.goto(url)
+    start_editor(ctx, page, url)
+    hidden = page.evaluate("[getComputedStyle(document.querySelector('body > h1')).display, document.getElementById('playing').paused]")
+    check(hidden == ["none", True], f"back: the page waits hidden behind the preview, its videos paused: {hidden}")
+    top = page.locator("#sel-top")
+    top.fill("30")
+    top.press("Enter")
+    wait_rendered(page)
+
+    page.locator("#to-page").click()
+    shown = page.evaluate("""() => [getComputedStyle(document.querySelector('.pm-root')).display, document.getElementById('paused').offsetWidth,
+        document.getElementById('playing').paused, document.querySelector('style[data-varimargo-ui=paged]').disabled]""")
+    check(shown == ["none", 160, False, True], f"back: the page as it was, with its own styles, playing again, without the preview's: {shown}")
+    check(page.locator("#to-print").is_visible() and not page.locator("#card").is_visible(), "back: only the small bar is left")
+    page.screenshot(path=f"{OUT}/back.png")
+    page.evaluate("""() => new Promise((done) => { const v = document.getElementById('paused');
+        v.addEventListener('timeupdate', function stop() { if (v.currentTime > 2.3) { v.pause(); v.removeEventListener('timeupdate', stop); done(); } });
+        v.play(); })""")
+
+    page.locator("#to-print").click()
+    wait_rendered(page)
+    blue = page.evaluate("""() => { const img = document.querySelector('.pm-root #paused'); const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return [...g.getImageData(10, 10, 1, 1).data.slice(0, 3)]; }""")
+    check(blue[2] > 150 and blue[0] < 80, f"back: print takes the page again, the video at its new frame (blue): {blue}")
+    check(near(margins(page, 1), top=30), f"back: the margins stay: {margins(page, 1)['top']:.1f} mm")
+    texts = [p.extract_text() for p in PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True))).pages]
+    check(len(texts) == 1 and texts[0].count("Festgehalten") == 1, f"back: the hidden page does not print: {len(texts)} pages")
+    page.close()
+
+
 def test_access(ctx, page):
     """The permission frame asks for the blocked server only, whatever the page does,
     and after the grant the stylesheet applies. Chrome's own prompt cannot be
@@ -708,6 +742,7 @@ def main():
         test_edge(ctx)
         test_clipped(ctx)
         test_frozen(ctx)
+        test_back_to_page(ctx)
 
         # State survives a reload.
         page.reload()

@@ -5,7 +5,7 @@
  * when it is finished, so nothing flickers or jumps.
  */
 (() => {
-  const { msg } = varimargo.core;
+  const { msg, UI_ATTR } = varimargo.core;
 
   /**
    * What the rest of the editor needs to know about the current pages.
@@ -69,6 +69,7 @@
     await varimargo.overlay.dragEnd(); // do not pull the page from under the pointer
     runStyles.forEach((el) => el.remove());
     runStyles = added();
+    runStyles.forEach((el) => el.setAttribute(UI_ATTR, "paged")); // not the page's own (styles.js, livepage.js)
     root?.remove();
     root = next;
     previewer = run;

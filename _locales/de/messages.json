@@ -220,5 +220,20 @@
   },
   "statusPrinted": {
     "message": "$1 von $2 Seiten"
+  },
+  "toPage": {
+    "message": "Zur Webseite"
+  },
+  "toPageTitle": {
+    "message": "Die Webseite selbst bedienen, etwa ein Video spulen oder eine Galerie blättern; deine Einstellungen bleiben"
+  },
+  "webHint": {
+    "message": "Stelle die Seite ein, wie sie gedruckt werden soll."
+  },
+  "toPrint": {
+    "message": "Zurück zum Druck"
+  },
+  "toPrintTitle": {
+    "message": "Varimargo übernimmt die Seite, wie sie jetzt ist"
   }
 }

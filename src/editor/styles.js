@@ -1,6 +1,7 @@
 "use strict";
 /**
- * The page's stylesheets: collected once when the editor starts, then filtered
+ * The page's stylesheets: collected when the editor starts and when it takes
+ * the page again (livepage.js), then filtered
  * for every pagination to the rules that apply in print.
  *
  * @typedef {object} Sheet
@@ -63,19 +64,14 @@
   /** Read all stylesheets of the page, in document order. */
   async function collect() {
     sheets = [];
-    const elements = /** @type {NodeListOf<HTMLLinkElement|HTMLStyleElement>} */ (document.querySelectorAll("link[rel~='stylesheet'], style"));
+    const elements = /** @type {NodeListOf<HTMLLinkElement|HTMLStyleElement>} */ (document.querySelectorAll(
+      `link[rel~='stylesheet']:not([${UI_ATTR}]), style:not([${UI_ATTR}])`));
     for (const el of elements) {
       if (isOff(el) || !el.sheet) continue;
       const medias = el.media && el.media.trim() !== "all" ? [el.media] : [];
       sheets.push(...await read(el.sheet, "href" in el ? el.href : document.baseURI, medias));
     }
     for (const sheet of document.adoptedStyleSheets) sheets.push(...await read(sheet, document.baseURI, []));
-  }
-
-  /** Take the page's styles out of the document; Varimargo's interface replaces it. */
-  function removeOriginals() {
-    document.querySelectorAll("link[rel~='stylesheet'], style").forEach((el) => el.remove());
-    document.adoptedStyleSheets = [];
   }
 
   // ---------- stylesheets that need permission ----------
@@ -177,5 +173,5 @@
     });
   }
 
-  varimargo.styles = { collect, removeOriginals, offerAccess, loadBlocked, forPrint };
+  varimargo.styles = { collect, offerAccess, loadBlocked, forPrint };
 })();

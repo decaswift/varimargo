@@ -15,6 +15,7 @@ Structure, tools and the reasons behind decisions. How to use Varimargo is in th
 | `src/editor/paged-patches.js` | Paged.js and the corrections to it |
 | `src/editor/snapshot.js`, `styles.js` | the page's content and stylesheets |
 | `src/editor/pagination.js` | pagination |
+| `src/editor/livepage.js` | the web page behind the preview: hidden, back and forth |
 | `src/editor/skip.js` | pages left out of the print: button, folded strip |
 | `src/editor/overlay.js` | margins, values and page numbers on the pages, dragging |
 | `src/editor/toolbar.js` | toolbar and proof sheet |
@@ -47,6 +48,7 @@ These are classic scripts, not ES modules: web pages would have to be able to fe
   - Paged.js deleted selectors such as `tr:nth-of-type(2n+1)` twice and stopped.
   - Nested `@media` in CSS nesting made Paged.js crash.
 
+- **The web page stays** in the document behind the preview (`livepage.js`): hidden by a class on `<html>`, its stylesheets off, its videos paused. "Back to the page" shows it as it was, with the preview's styles off; "Back to print" takes the snapshot and the stylesheets again. It is not moved out of the document, because a moved iframe loads anew and would lose the user's place in a video or map. Its elements have the same ids as their copies; the copies are found under `.pm-root`.
 - **Pages left out** are only hidden on paper, the text does not reflow. On screen the page folds to a strip, but Paged.js's sheet inside keeps its size: Paged.js watches it and would otherwise lay out the page again.
 - **Layouts happen in a container fixed to the window** (`.pm-rendering`). Paged.js measures against the window; when the container scrolled along, a layout started far down produced extra, partly empty pages (found on 2026-12-04).
 

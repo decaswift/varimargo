@@ -1,7 +1,7 @@
 "use strict";
 /**
- * Starts the editor: take the page's content and styles, replace the page by
- * Varimargo's interface, lay out the pages. "Close" reloads the page, so nothing
+ * Starts the editor: take the page's content and styles, hide the page behind
+ * Varimargo's interface (livepage.js), lay out the pages. "Close" reloads the page, so nothing
  * has to be restored.
  */
 (() => {
@@ -15,8 +15,8 @@
       await varimargo.settings.load();
       varimargo.pagination.setContent(varimargo.snapshot.take());
       await varimargo.styles.collect();
-      varimargo.styles.removeOriginals();
       varimargo.toolbar.build();
+      varimargo.livepage.hide();
       varimargo.settings.events.changed = () => {
         varimargo.toolbar.update();
         varimargo.pagination.refresh();

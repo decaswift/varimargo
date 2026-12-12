@@ -22,8 +22,10 @@
   :root { --varimargo-canvas: #1b1a1e; --varimargo-ink: #eeedf1; --varimargo-muted: #a39fab; --varimargo-folio: #77727f;
     --varimargo-accent-text: #ff4aa5; --varimargo-sel-tint: rgba(228,0,124,.06); }
 }
+html.pm-editing body > :not(.pm-root) { display: none !important; } /* the page itself, behind the preview (livepage.js) */
+html:not(.pm-editing) .pm-root { display: none !important; }
 @media screen {
-  html, body {
+  html.pm-editing, html.pm-editing body {
     margin: 0 !important; padding: 0 !important; background: var(--varimargo-canvas) !important;
     width: auto !important; min-width: 0 !important; max-width: none !important;
     height: auto !important; overflow: auto !important;
@@ -155,6 +157,14 @@
   .primary:disabled { background: var(--line); color: var(--muted); box-shadow: none; filter: none; cursor: default; }
   .ghost { border: 0; background: transparent; color: var(--muted); font-weight: 500; padding: 8px 6px; }
   .ghost:hover { color: var(--ink); }
+  /* "Back to the page": the bar shrinks to a pill at the bottom, the page is usable */
+  .web-hint, .web { display: none; }
+  .ui.on-page .web-hint, .ui.on-page .web { display: inline-block; }
+  .ui.on-page .edit, .ui.on-page .seg, .ui.on-page .info, .ui.on-page .brand span, .ui.on-page .card { display: none; }
+  .ui.on-page .bar { top: auto; bottom: 20px; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
+    height: 60px; gap: 16px; padding: 0 10px 0 18px; border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
+  .ui.on-page .end { gap: 12px; }
+  .web-hint { color: var(--muted); font-size: 13px; }
 
   /* the proof sheet */
   .card { position: fixed; z-index: 2147483646; top: 82px; right: 24px; width: 344px; max-height: calc(100vh - 106px); overflow: auto;
@@ -224,7 +234,10 @@
     </div>
     <div class="end">
       <div class="info"><b id="status"></b><br><span id="paper"></span></div>
-      <button class="primary" id="print" title="${attr(msg("printTitle"))}">${msg("print")}</button>
+      <button class="ghost edit" id="to-page" title="${attr(msg("toPageTitle"))}">${msg("toPage")}</button>
+      <span class="web-hint">${msg("webHint")}</span>
+      <button class="primary web" id="to-print" title="${attr(msg("toPrintTitle"))}">${msg("toPrint")}</button>
+      <button class="primary edit" id="print" title="${attr(msg("printTitle"))}">${msg("print")}</button>
       <button class="ghost" id="close" title="${attr(msg("closeTitle"))}">${msg("close")}</button>
     </div>
   </header>

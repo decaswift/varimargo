@@ -70,6 +70,10 @@ Klicke neben einer Seite auf den runden Knopf mit dem durchgestrichenen Blatt. N
 > [!NOTE]
 > Wie Ränder gehört das zur Seitenzahl. Verschiebt sich der Text nach einer Änderung, prüfe die Titel auf den zugeklappten Seiten.
 
+## Die Webseite bedienen
+
+Varimargo druckt die Seite, wie sie beim Start zu sehen war. Fehlen Bilder, steht ein Video an der falschen Stelle oder eine Galerie auf dem falschen Bild: Klicke oben auf **Zur Webseite**, scrolle bis ganz nach unten, spule oder blättere. **Zurück zum Druck** übernimmt die Seite, wie sie dann ist; deine Ränder bleiben.
+
 ## Papier und Druck
 
 Unten im Prüfbogen wählst du Format (A3, A4, A5, Letter, Legal) und Querformat.
@@ -102,8 +106,6 @@ Feste Knöpfe der Webseite, etwa für Cookies, druckt Varimargo nicht mit. Mit *
 **Farben oder Schriften fehlen.** Manche Webseiten holen ihre Gestaltung von einem anderen Server. Varimargo zeigt dann im Prüfbogen einen Hinweis. Klicke auf **Zugriff erlauben** und bestätige die Frage von Chrome.
 
 ![Varimargo fragt nach dem Zugriff auf einen Server](../images/de/access.jpg)
-
-**Bilder fehlen, oder ein Video zeigt die falsche Stelle.** Varimargo nimmt die Seite, wie sie beim Start zu sehen war. Schließe es, scrolle ganz nach unten, spule oder blättere an die gewünschte Stelle und starte es neu.
 
 **Das Ergebnis sieht anders aus als Chromes eigener Druck.** Varimargo setzt die Seiten selbst. Bei manchen Webseiten weicht die Gestaltung deshalb ab.
 

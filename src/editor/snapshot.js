@@ -211,7 +211,10 @@
     const clone = /** @type {HTMLElement} */ (inert.importNode(document.body, true));
     const copies = /** @type {NodeListOf<HTMLElement>} */ (clone.querySelectorAll("*"));
     // Both trees are equal here, so elements pair up by position.
-    const copyOf = new Map([...document.body.querySelectorAll("*")].map((el, i) => [el, copies[i]]));
+    // The preview lives in <body> too: its copies go, its elements are left out.
+    const pairs = /** @type {[Element, HTMLElement][]} */ ([...document.body.querySelectorAll("*")].map((el, i) => [el, copies[i]]));
+    const copyOf = new Map(pairs.filter(([el]) => !el.closest(".pm-root")));
+    clone.querySelectorAll(".pm-root").forEach((el) => el.remove());
     movePaddingsToEnd(copyOf, unwrapFlexboxes(copyOf));
     unscroll(copyOf);
     freezeAnimations(copyOf);
