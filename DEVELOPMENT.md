@@ -83,6 +83,11 @@ A sheet in process magenta (`#e4007c`, CMYK 0/100/0/0) with a folded V made of t
 - `icons/render.sh` (Docker, Playwright image) creates the PNGs in 16, 32, 48 and 128 px; on the gang-hub `DOCKER_CONTEXT=rootless icons/render.sh`.
 - Chosen over several rounds: in a search for similar icons among about 300,000 extensions in the store, a light M (the initial of the former name Margo) on a coloured surface was common in blue, violet and black, but rare in magenta and only used by extensions with few users.
 
+## Design decisions
+
+- **Leaving out pages** (chosen on 2026-12-04 from 45 drafts in three rounds): the page folds completely to a strip that names its first heading and offers "Print after all"; its number beside it is struck through in magenta, and a click on it brings the page back too. The button is a round icon of a sheet with a magenta stroke, the same stroke that then goes through the number. Rejected along the way: stamps, dog-ears, a print dialog of thumbnails, and the words "Leave out", "Remove" (sounds final) and a waste bin.
+- **Using the web page from the preview** (chosen on 2026-12-12): one button for the whole page ("Back to the page"), not controls on single videos or carousels in the preview, and no unfolded carousels in print. It works for every kind of widget; controls on elements would need carousels to be recognised, which fails on some sites. Both could come later.
+
 ## Developing and testing
 
 Everything is in English, including file names and comments. German exists only for texts that users read, next to the English version (`*.de.*`, `manual/de/`, `_locales/de/`, store texts).
