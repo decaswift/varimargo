@@ -209,6 +209,23 @@ def test_edge(ctx):
     page.close()
 
 
+def test_clipped(ctx):
+    """Content inside `overflow: hidden` breaks across pages and is not lost."""
+    url = URL.replace("fixture", "clipped")
+    page = ctx.new_page()
+    warnings = []
+    page.on("console", lambda m: "Unable to layout" in m.text and warnings.append(m.text))
+    page.goto(url)
+    start_editor(ctx, page, url)
+    text = page.evaluate("[...document.querySelectorAll('.pm-root .pagedjs_page_content')].map((c) => c.innerText).join(' ')")
+    check(not warnings and "Aufgabe 60:" in text and "Nach dem Kasten." in text,
+          f"clipped: a list in an overflow: hidden box is complete on {status(page)} ({len(warnings)} layout warnings)")
+    check(first_text(page, 1).startswith("Logo oben"), f"clipped: items of a flexbox keep their order: {first_text(page, 1)!r}")
+    style = page.evaluate("(([d, o]) => [d, o])([getComputedStyle(document.querySelector('.pm-root #frame')).display, getComputedStyle(document.querySelector('.pm-root #frame')).overflowY])")
+    check(style == ["flow-root", "clip"], f"clipped: the box still clips and holds its floats: {style}")
+    page.close()
+
+
 def test_access(ctx, page):
     """The permission frame asks for the blocked server only, whatever the page does,
     and after the grant the stylesheet applies. Chrome's own prompt cannot be
@@ -661,6 +678,7 @@ def main():
         test_skip(ctx, page)
         test_builder(ctx)
         test_edge(ctx)
+        test_clipped(ctx)
 
         # State survives a reload.
         page.reload()
