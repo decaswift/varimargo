@@ -120,6 +120,36 @@
     }
   }
 
+  /** Does anything after `box`, within the block that holds the float, start beside the float? */
+  function hasNeighbour(box, floatBottom) {
+    for (let el = box; el !== document.body && el.getBoundingClientRect().bottom < floatBottom - 1; el = el.parentElement) {
+      for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
+        const rect = next.getBoundingClientRect();
+        if (rect.width && rect.height && rect.top < floatBottom - 1) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * A float may reach out of the bottom of its container (one without a
+   * clearfix). Paged.js takes such a container for one that fits on the page,
+   * finds no break in it, and the rest of the float is lost without a message
+   * (found on 2026-12-29 on a job advertisement). With `flow-root` the
+   * container holds its floats. That looks the same as long as nothing stands
+   * beside the float after the container.
+   */
+  function holdFloats(copyOf) {
+    for (const [el] of copyOf) {
+      const parent = el.parentElement;
+      const rect = el.getBoundingClientRect();
+      if (rect.height <= TALL_ITEM_PX || !copyOf.has(parent) || getComputedStyle(el).float === "none") continue;
+      const sticksOut = parent.getBoundingClientRect().bottom < rect.bottom - 1;
+      if (!sticksOut || getComputedStyle(parent).display !== "block" || hasNeighbour(parent, rect.bottom)) continue;
+      copyOf.get(parent).style.setProperty("display", "flow-root", "important");
+    }
+  }
+
   /** A canvas as an image of what it shows; one with foreign content stays empty. */
   function freezeCanvas(canvas, copy) {
     let src;
@@ -217,6 +247,7 @@
     clone.querySelectorAll(".pm-root").forEach((el) => el.remove());
     movePaddingsToEnd(copyOf, unwrapFlexboxes(copyOf));
     unscroll(copyOf);
+    holdFloats(copyOf);
     freezeAnimations(copyOf);
     for (const [el, copy] of copyOf) {
       if (el instanceof HTMLCanvasElement) freezeCanvas(el, copy);
