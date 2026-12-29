@@ -103,6 +103,13 @@
   // width queries, so responsive pages would come out in their mobile layout.
   // Instead, evaluate each query for media type print at the width of the
   // content box and pass on only the rules that apply.
+  //
+  // Some sites set a fixed width for large windows and keep every narrower
+  // layout in `@media screen and (max-width: ...)`. In print only the fixed
+  // width is left, wider than the paper (1632 px on a job advertisement, found
+  // on 2026-12-29). For those, pagination.js asks for the `narrow` layout: the
+  // queries for screens of a certain width count too. Plain `@media screen`
+  // still does not.
 
   /** @type {HTMLIFrameElement|null} an invisible window of the content box's size */
   let frame = null;
@@ -120,20 +127,24 @@
     return frame.contentWindow;
   }
 
+  /** Does a media type count in print? With `narrow`, "screen" does for queries about its width. */
+  const typeCounts = (type, features, narrow) => type === "all" || type === "print"
+    || (narrow && type === "screen" && /\bwidth\b/.test(features));
+
   /**
    * Does one media query apply in print? matchMedia would answer for the media
    * type screen, so the type is evaluated here and only the rest there.
    * @param {string} query e.g. "only screen and (min-width: 600px)"
    * @param {Window} win
+   * @param {boolean} narrow queries for screens of a certain width count too
    */
-  function applies(query, win) {
+  function applies(query, win, narrow) {
     const words = query.trim().toLowerCase().split(/\s+/);
     const modifier = words[0] === "not" || words[0] === "only" ? words.shift() : "";
     const type = /^[a-z]/.test(words[0] ?? "") ? words.shift() : "all";
     if (words[0] === "and") words.shift();
     const features = words.join(" ");
-    const typeMatches = type === "all" || type === "print";
-    const result = typeMatches && (features === "" || win.matchMedia(features).matches);
+    const result = typeCounts(type, features, narrow) && (features === "" || win.matchMedia(features).matches);
     return modifier === "not" ? !result : result;
   }
 
@@ -142,17 +153,17 @@
    * which were collected separately, and @page rules of the site, which would
    * override the margins set in Varimargo.
    */
-  function resolveMedia(rules, win) {
+  function resolveMedia(rules, win, narrow) {
     let out = "";
     for (const rule of rules) {
       if (rule instanceof CSSImportRule || rule instanceof CSSPageRule) continue;
       if (rule instanceof CSSMediaRule) {
         const queries = [...rule.media];
-        if (!queries.length || queries.some((query) => applies(query, win))) out += resolveMedia(rule.cssRules, win);
+        if (!queries.length || queries.some((query) => applies(query, win, narrow))) out += resolveMedia(rule.cssRules, win, narrow);
       } else if (!(rule instanceof CSSStyleRule) && rule.cssRules?.length) {
         // @supports, @layer, @container, ... may contain @media
         const prelude = rule.cssText.slice(0, rule.cssText.indexOf("{"));
-        out += `${prelude}{\n${resolveMedia(rule.cssRules, win)}}\n`;
+        out += `${prelude}{\n${resolveMedia(rule.cssRules, win, narrow)}}\n`;
       } else {
         out += `${rule.cssText}\n`;
       }
@@ -160,8 +171,11 @@
     return out;
   }
 
-  /** @returns {Record<string, string>[]} stylesheets for Paged.js: {base address: text} */
-  function forPrint() {
+  /**
+   * @param {boolean} narrow use the site's layouts for screens as narrow as the paper
+   * @returns {Record<string, string>[]} stylesheets for Paged.js: {base address: text}
+   */
+  function forPrint(narrow) {
     const { state, pageSize, fit } = varimargo.settings;
     const [w, h] = pageSize();
     const m = fit(state.defaults);
@@ -169,7 +183,7 @@
     return sheets.filter((sheet) => sheet.text !== null).map(({ href, text }) => {
       const sheet = new CSSStyleSheet({ baseURL: href });
       sheet.replaceSync(text);
-      return { [href]: resolveMedia(sheet.cssRules, win) };
+      return { [href]: resolveMedia(sheet.cssRules, win, narrow) };
     });
   }
 

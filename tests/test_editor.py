@@ -226,6 +226,45 @@ def test_clipped(ctx):
     page.close()
 
 
+def beyond_margin(page):
+    """Texts that run beyond the right margin of their page."""
+    return page.evaluate(
+        """() => [...document.querySelectorAll('.pm-root .pagedjs_area')].flatMap((area) => {
+            const edge = area.getBoundingClientRect().right + 1;
+            return [...area.querySelectorAll('h1, p, .side, .footer')]
+              .filter((el) => el.getBoundingClientRect().right > edge).map((el) => el.textContent.slice(0, 20));
+        })"""
+    )
+
+
+def test_wide(ctx):
+    """A page with a fixed width gets its layout for narrow screens; floats that reach out of their container stay."""
+    page = ctx.new_page()
+    url = URL.replace("fixture", "wide")
+    page.goto(url)
+    start_editor(ctx, page, url)
+    check(beyond_margin(page) == [], f"wide: nothing runs beyond the margin on {status(page)}: {beyond_margin(page)[:3]}")
+    text = page.evaluate("[...document.querySelectorAll('.pm-root .pagedjs_page_content')].map((c) => c.innerText).join(' ')")
+    expected = [*(f"Absatz {i}." for i in range(1, 13)), *(f"Siegel {i}." for i in range(1, 9)), "Fußzeile"]
+    missing = [s for s in expected if text.count(s) != 1]
+    check(not missing, f"wide: every text is there once: {missing}")
+    check("Nicht auf dem Telefon" in text, "wide: the layout for phones is not used")
+    colour = page.evaluate("getComputedStyle(document.querySelector('.pm-root h1')).color")
+    check(colour == "rgb(0, 0, 0)", f"wide: rules for any screen stay out of the print: {colour}")
+    drag(page, 1, "left", 10, 0)
+    wait_rendered(page)
+    check(margins(page, 1)["left"] > 20 and beyond_margin(page) == [], "wide: still fits after a change of the margins")
+    page.close()
+
+    page = ctx.new_page()
+    url += "?plain"
+    page.goto(url)
+    start_editor(ctx, page, url)
+    side = page.evaluate("getComputedStyle(document.querySelector('.pm-root .side')).color")
+    check(side == "rgb(0, 0, 0)", f"wide: layouts for narrow screens that do not help are not used: {side}")
+    page.close()
+
+
 def test_frozen(ctx):
     """Videos and animations print as they were when Varimargo started."""
     url = URL.replace("fixture", "frozen")
@@ -741,6 +780,7 @@ def main():
         test_builder(ctx)
         test_edge(ctx)
         test_clipped(ctx)
+        test_wide(ctx)
         test_frozen(ctx)
         test_back_to_page(ctx)
 

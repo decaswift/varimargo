@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Feste Breite</title>
+<!-- A fixed width for large windows; every narrower layout only for screens. The floats reach out of .inside. -->
+<style>
+body { margin: 0; font: 18px/27px sans-serif; }
+.main { width: 1632px; margin: 0 auto; }
+.main::after { content: ""; display: table; clear: both; }
+.side { float: right; width: 300px; }
+.column { margin-right: 360px; }
+.seals { float: left; width: 100%; }
+.seal { float: left; width: 50%; margin-bottom: 32px; }
+.seal a { color: black; }
+.seal b { display: block; height: 380px; }
+@media screen { .screen-only { color: rgb(255, 0, 0); } }
+</style>
+<style class="narrow">
+@media screen and (max-width: 1000px) {
+  .main { width: 100%; }
+  .side { display: none; }
+  .column { margin: 0 15px; }
+}
+@media screen and (max-width: 500px) { .phone { display: none; } }
+</style>
+</head>
+<body>
+<div class="main">
+  <div class="side">Seitenspalte</div>
+  <div class="column"><div class="inside">
+    <h1 class="screen-only">Feste Breite</h1>
+    <p class="phone">Nicht auf dem Telefon.</p>
+    <div id="text"></div>
+    <div class="seals"><h3>Auszeichnungen</h3><div id="seals"></div></div>
+  </div></div>
+</div>
+<div class="footer">Fußzeile</div>
+<script>
+const words = "Dieser Satz füllt die Zeile bis zum Rand und bricht dort um, wo das Papier endet. ";
+document.getElementById("text").innerHTML = Array.from({ length: 12 }, (_, i) => `<p>Absatz ${i + 1}. ${words.repeat(4)}</p>`).join("");
+document.getElementById("seals").innerHTML = Array.from({ length: 8 }, (_, i) => `<div class="seal"><a href="#"><b></b><p>Siegel ${i + 1}.</p></a></div>`).join("");
+// ?plain: a site without layouts for narrow screens
+if (location.search === "?plain") document.querySelector(".narrow").textContent = "@media screen and (max-width: 1000px) { .side { color: gray; } }";
+</script>
+</body>
+</html>

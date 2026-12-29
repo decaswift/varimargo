@@ -43,7 +43,9 @@ These are classic scripts, not ES modules: web pages would have to be able to fe
   - Paged.js counts a container's bottom padding (225 px there) on every page the container reaches across. From 24 px it therefore becomes an empty block at the end of the container.
   - Videos and animations would start over in the copy, and animations started by a script would not run at all (a text faded in stayed invisible). A video becomes a JPEG of its current frame (unless it comes from another server, then it keeps its poster and stops); running animations and transitions are fixed at their current values (found on 2026-12-12).
   - Content in `overflow: hidden` (or `auto`, `scroll`): Paged.js measures by the container's scroll height, finds no break and drops the rest. Taller containers get `overflow: clip` and `display: flow-root` in the copy, which look the same (found on 2026-12-12 on a job advertisement).
+  - A float that reaches out of the bottom of its container (no clearfix): Paged.js takes the container for one that fits, finds no break in it and loses the rest of the float. In the copy the container becomes `flow-root` and holds the float, unless something stands beside the float after it (found on 2026-12-29 on a job advertisement).
   - Paged.js puts elements with `position: fixed` on every page without a frame of reference, so they end up in the top left corner. Varimargo leaves them out or places them (checkbox “Fixed elements”) in the type area of every page.
+- **Pages wider than the paper:** Some sites give their content a fixed width for large windows (1632 px) and keep all narrower layouts in `@media screen and (max-width: …)`, which do not count in print. The text then ran off the paper (found on 2026-12-29 on a job advertisement). If at least a tenth of the text runs beyond the right margin, `pagination.js` lays the page out again with the queries for screens of a certain width counted too, at the width of the type area, and keeps that if less text is cut off. Plain `@media screen` still does not count, and pages that fit are not touched.
 - `paged-patches.js` works around **two bugs in Paged.js 0.4.3** without changing `vendor/paged.min.js` (the classes have other names there, the editor recognises them by what their methods contain):
   - Paged.js deleted selectors such as `tr:nth-of-type(2n+1)` twice and stopped.
   - Nested `@media` in CSS nesting made Paged.js crash.
@@ -60,6 +62,7 @@ These are classic scripts, not ES modules: web pages would have to be able to fe
   - selectors such as `body > main`, because the content sits in Paged.js's page containers
   - `position: fixed`; Paged.js repeats such elements on every page, as Chrome does when printing
   - content that loads only on scrolling. Scroll to the very end once beforehand.
+- **Fixed width without narrower layouts:** A page that is wider than the paper and has no layout for narrow screens still runs off the right margin; Varimargo does not shrink it.
 - **No shadow DOM:** What a page draws in web components (shadow DOM) is missing from the snapshot.
 - **Stylesheets behind a login:** Varimargo loads stylesheets from other servers without cookies; if they are behind a login, they are missing.
 
@@ -108,6 +111,7 @@ The test first builds the package (as for the store) and loads its unpacked cont
 
 - drags the top margin of page 2 by 40 mm and checks the pagination, the toolbar and the stored result after reloading;
 - opens `tests/site/builder.html` (structured like a page builder) and checks that the pages are filled, the text in the flex container breaks, the header keeps its layout and the fixed button appears only with the checkbox, then once per page at the bottom left;
+- opens `tests/site/wide.html` (fixed width of 1632 px) and checks that nothing runs beyond the margin and no text is lost;
 - drags with Shift (pressed after the mouse button) and without, switches to “All pages alike”, drags page 3 there and checks all pages, switches back to “Each page separately” and checks that the individual values apply again;
 - couples left and right, types a value on the left and checks that the right follows, and checks that the packaged fonts are loaded and a page cannot fetch them;
 - runs in German (Chrome's language `de-DE`) and then checks in a second browser with `en-US` the English texts, the English number format and that neither a German word nor a raw key is left (picture `editor-en.png`);
