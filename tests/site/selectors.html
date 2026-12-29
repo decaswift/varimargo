@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Selektoren</title>
+<!-- Selector lists inside :is(), :where() and :not(), as in Tailwind's prose styles; see test_selectors in tests/test_editor.py -->
+<style>
+  .box :where(h2 + *):not(:where([class~=not-prose],[class~=not-prose] *)) { color: rgb(1, 2, 3); }
+  .box :where(li:first-of-type):not(:where([class~=not-prose],[class~=not-prose] *)) { color: rgb(4, 5, 6); }
+  .box :where(h3):not(:where([class~=not-prose],[class~=not-prose] *)) { break-before: page; }
+  :where(.q[data-x="a,(b"], .r) + p { color: rgb(7, 8, 9); }
+</style></head>
+<body><div class="box">
+<h2>Erste Überschrift</h2>
+<p id="after">Gefärbt, weil direkt nach der Überschrift.</p>
+<ol><li id="first">Erster Punkt</li><li id="second">Zweiter Punkt</li></ol>
+<div class="not-prose"><h2>Ausgenommen</h2><p id="spared">Nicht gefärbt.</p></div>
+<span class="q" data-x="a,(b"></span><p id="quoted">Nach einem Attribut mit Komma und Klammer.</p>
+<h3 id="second-page">Auf der zweiten Seite</h3>
+<p>Ende.</p>
+</div></body></html>

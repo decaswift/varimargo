@@ -265,6 +265,21 @@ def test_wide(ctx):
     page.close()
 
 
+def test_selectors(ctx):
+    """Selector lists inside :is(), :where() and :not() neither break the layout nor change what they match."""
+    url = URL.replace("fixture", "selectors")
+    page = ctx.new_page()
+    page.goto(url)
+    start_editor(ctx, page, url)
+    colour = lambda el: page.evaluate("(id) => getComputedStyle(document.querySelector('.pm-root #' + id)).color", el)
+    got = {el: colour(el) for el in ("after", "first", "second", "spared", "quoted")}
+    want = {"after": "rgb(1, 2, 3)", "first": "rgb(4, 5, 6)", "second": "rgb(0, 0, 0)", "spared": "rgb(0, 0, 0)", "quoted": "rgb(7, 8, 9)"}
+    check(got == want, f"selectors: rules with lists in parentheses match as on the page: {got}")
+    check(status(page).startswith("2 Seiten") and first_text(page, 2).startswith("Auf der zweiten Seite"),
+          f"selectors: a page break from such a rule works: {status(page)!r}")
+    page.close()
+
+
 def test_frozen(ctx):
     """Videos and animations print as they were when Varimargo started."""
     url = URL.replace("fixture", "frozen")
@@ -781,6 +796,7 @@ def main():
         test_edge(ctx)
         test_clipped(ctx)
         test_wide(ctx)
+        test_selectors(ctx)
         test_frozen(ctx)
         test_back_to_page(ctx)
 
